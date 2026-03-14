@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MasterForex — Elite Trading Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --mint: #00FFB2;
+    --mint-dim: #00c988;
+    --mint-glow: rgba(0,255,178,0.15);
+    --mint-faint: rgba(0,255,178,0.05);
+    --black: #020608;
+    --dark: #060d0b;
+    --card: #0a1610;
+    --card2: #091410;
+    --border: rgba(0,255,178,0.12);
+    --border-bright: rgba(0,255,178,0.35);
+    --text: #e8f5f1;
+    --text-dim: #6b8c82;
+    --red: #ff4d6a;
+    --green: #00FFB2;
+    --panel: rgba(6,18,14,0.85);
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  .cursor {
+    position: fixed; width: 12px; height: 12px;
+    background: var(--mint); border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s, width 0.2s, height 0.2s, opacity 0.2s;
+    mix-blend-mode: difference;
+  }
+  .cursor-trail {
+    position: fixed; width: 36px; height: 36px;
+    border: 1px solid var(--mint); border-radius: 50%;
+    pointer-events: none; z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.25s ease, opacity 0.3s;
+    opacity: 0.4;
+  }
+
+  /* GRID BG */
+  .grid-bg {
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,255,178,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,178,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+  }
+
+  /* NOISE */
+  .noise {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 48px;
+    background: rgba(2,6,8,0.7);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    transition: all 0.4s;
+  }
+  nav.scrolled {
+    background: rgba(2,6,8,0.95);
+    border-bottom-color: var(--border-bright);
+    box-shadow: 0 0 40px rgba(0,255,178,0.05);
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--mint);
+    text-shadow: 0 0 30px rgba(0,255,178,0.5);
+  }
+  .logo span { color: var(--text); }
+  .nav-links { display: flex; gap: 32px; list-style: none; }
+  .nav-links a {
+    color: var(--text-dim); text-decoration: none;
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--mint); }
+  .nav-cta {
+    background: transparent; border: 1px solid var(--mint);
+    color: var(--mint); padding: 10px 24px;
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    letter-spacing: 2px; text-transform: uppercase;
+    cursor: none; transition: all 0.3s;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+  .nav-cta:hover {
+    background: var(--mint); color: var(--black);
+    box-shadow: 0 0 30px rgba(0,255,178,0.4);
+  }
+
+  /* HERO */
+  .hero {
+    position: relative; min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 120px 48px 80px;
+    perspective: 1000px;
+    overflow: hidden;
+  }
+  .hero-orb {
+    position: absolute; width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,255,178,0.08) 0%, transparent 70%);
+    border-radius: 50%; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    animation: orb-pulse 4s ease-in-out infinite;
+  }
+  @keyframes orb-pulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+    50% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+  }
+
+  .hero-content {
+    position: relative; z-index: 2; text-align: center;
+    transform-style: preserve-3d;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--border-bright);
+    padding: 6px 16px; font-size: 10px; letter-spacing: 3px;
+    text-transform: uppercase; color: var(--mint);
+    margin-bottom: 32px;
+    background: var(--mint-faint);
+    animation: fade-up 0.8s ease both;
+  }
+  .hero-badge::before {
+    content: ''; width: 6px; height: 6px;
+    background: var(--mint); border-radius: 50%;
+    animation: blink 1.5s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(72px, 12vw, 160px);
+    line-height: 0.9;
+    letter-spacing: 4px;
+    color: var(--text);
+    text-shadow: 0 0 80px rgba(0,255,178,0.1);
+    animation: fade-up 0.8s 0.1s ease both;
+  }
+  .hero-title .accent { color: var(--mint); text-shadow: 0 0 40px rgba(0,255,178,0.6); }
+
+  .hero-sub {
+    font-size: 13px; color: var(--text-dim); letter-spacing: 1px;
+    max-width: 500px; margin: 24px auto 48px;
+    line-height: 1.8;
+    animation: fade-up 0.8s 0.2s ease both;
+  }
+  .hero-actions {
+    display: flex; gap: 16px; justify-content: center;
+    animation: fade-up 0.8s 0.3s ease both;
+  }
+  .btn-primary {
+    background: var(--mint); color: var(--black);
+    border: none; padding: 16px 40px;
+    font-family: 'DM Mono', monospace; font-size: 12px;
+    letter-spacing: 2px; text-transform: uppercase; cursor: none;
+    clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+    transition: all 0.3s; font-weight: 500;
+    box-shadow: 0 0 40px rgba(0,255,178,0.3);
+  }
+  .btn-primary:hover { box-shadow: 0 0 60px rgba(0,255,178,0.6); transform: translateY(-2px); }
+  .btn-ghost {
+    background: transparent; color: var(--text);
+    border: 1px solid var(--border); padding: 16px 40px;
+    font-family: 'DM Mono', monospace; font-size: 12px;
+    letter-spacing: 2px; text-transform: uppercase; cursor: none;
+    transition: all 0.3s;
+    clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+  }
+  .btn-ghost:hover { border-color: var(--mint); color: var(--mint); }
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* TICKER */
+  .ticker-wrap {
+    position: relative; z-index: 10;
+    background: var(--card); border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden; padding: 14px 0;
+  }
+  .ticker-track {
+    display: flex; gap: 60px;
+    animation: ticker 30s linear infinite;
+    width: max-content;
+  }
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .ticker-item {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 11px; letter-spacing: 1px; white-space: nowrap;
+  }
+  .ticker-pair { color: var(--text); font-weight: 500; }
+  .ticker-price { color: var(--text-dim); }
+  .ticker-change.up { color: var(--mint); }
+  .ticker-change.down { color: var(--red); }
+
+  /* SECTION BASE */
+  section { position: relative; z-index: 1; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 48px; }
+
+  .section-label {
+    font-size: 10px; letter-spacing: 4px; text-transform: uppercase;
+    color: var(--mint); margin-bottom: 16px; display: flex; align-items: center; gap: 12px;
+  }
+  .section-label::before {
+    content: ''; width: 32px; height: 1px; background: var(--mint);
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif; font-size: clamp(36px, 5vw, 60px);
+    font-weight: 800; line-height: 1.05; letter-spacing: -1px;
+  }
+
+  /* SCROLL REVEAL */
+  .reveal {
+    opacity: 0; transform: translateY(50px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-left {
+    opacity: 0; transform: translateX(-60px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal-left.visible { opacity: 1; transform: translateX(0); }
+  .reveal-right {
+    opacity: 0; transform: translateX(60px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal-right.visible { opacity: 1; transform: translateX(0); }
+  .reveal-scale {
+    opacity: 0; transform: scale(0.85);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal-scale.visible { opacity: 1; transform: scale(1); }
+
+  /* STATS */
+  .stats-section {
+    padding: 80px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 1px; background: var(--border);
+  }
+  .stat-card {
+    background: var(--black); padding: 40px 32px;
+    position: relative; overflow: hidden;
+    transition: background 0.3s;
+  }
+  .stat-card::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, var(--mint-faint), transparent);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .stat-card:hover { background: var(--card); }
+  .stat-card:hover::before { opacity: 1; }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px; color: var(--mint);
+    text-shadow: 0 0 30px rgba(0,255,178,0.4);
+    line-height: 1;
+  }
+  .stat-label { font-size: 10px; color: var(--text-dim); letter-spacing: 2px; margin-top: 8px; text-transform: uppercase; }
+
+  /* CHART SECTION */
+  .chart-section { padding: 120px 0; }
+  .chart-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 32px;
+    position: relative;
+    overflow: hidden;
+    transform-style: preserve-3d;
+    transition: transform 0.4s ease, box-shadow 0.4s ease;
+  }
+  .chart-card:hover {
+    transform: rotateY(-4deg) rotateX(2deg) translateZ(20px);
+    box-shadow: 20px 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(0,255,178,0.08);
+  }
+  .chart-card::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(0,255,178,0.04) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .chart-pair { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; }
+  .chart-price { font-family: 'Bebas Neue', sans-serif; font-size: 40px; color: var(--mint); text-shadow: 0 0 20px rgba(0,255,178,0.4); }
+  .chart-change-badge {
+    background: rgba(0,255,178,0.1); border: 1px solid rgba(0,255,178,0.3);
+    color: var(--mint); padding: 4px 10px; font-size: 11px; letter-spacing: 1px;
+  }
+  .chart-change-badge.neg { background: rgba(255,77,106,0.1); border-color: rgba(255,77,106,0.3); color: var(--red); }
+
+  /* SVG CHART */
+  .live-chart { width: 100%; height: 150px; }
+
+  /* FEATURES */
+  .features-section { padding: 120px 0; border-top: 1px solid var(--border); }
+  .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 64px; }
+  .feature-card {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 40px 32px; position: relative; overflow: hidden;
+    transition: transform 0.4s ease, border-color 0.3s, box-shadow 0.4s;
+    cursor: default;
+    transform-style: preserve-3d;
+  }
+  .feature-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--mint), transparent);
+    transform: scaleX(0); transition: transform 0.4s; transform-origin: left;
+  }
+  .feature-card:hover { border-color: var(--border-bright); box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 30px rgba(0,255,178,0.05); transform: translateY(-8px) rotateX(2deg); }
+  .feature-card:hover::before { transform: scaleX(1); }
+  .feature-icon {
+    width: 48px; height: 48px; margin-bottom: 24px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border); color: var(--mint); font-size: 22px;
+  }
+  .feature-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+  .feature-desc { font-size: 12px; color: var(--text-dim); line-height: 1.8; }
+
+  /* TRADING PAIRS TABLE */
+  .pairs-section { padding: 120px 0; }
+  .pairs-table { margin-top: 48px; border: 1px solid var(--border); overflow: hidden; }
+  .pairs-header {
+    display: grid; grid-template-columns: 2fr 1.5fr 1fr 1fr 1fr 1.2fr;
+    background: var(--card); padding: 16px 24px;
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+  }
+  .pairs-row {
+    display: grid; grid-template-columns: 2fr 1.5fr 1fr 1fr 1fr 1.2fr;
+    padding: 20px 24px; border-bottom: 1px solid var(--border);
+    align-items: center; transition: background 0.2s;
+    position: relative;
+  }
+  .pairs-row::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+    background: var(--mint); transform: scaleY(0); transition: transform 0.2s;
+  }
+  .pairs-row:hover { background: var(--card); }
+  .pairs-row:hover::before { transform: scaleY(1); }
+  .pair-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600; }
+  .pair-sub { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+  .pair-price { font-size: 14px; font-weight: 500; }
+  .pair-up { color: var(--mint); }
+  .pair-down { color: var(--red); }
+  .spread-bar {
+    height: 4px; background: var(--border);
+    position: relative; width: 80px;
+  }
+  .spread-fill {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    background: var(--mint); transition: width 1s ease;
+  }
+  .trade-btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text-dim); padding: 6px 16px;
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    letter-spacing: 1px; cursor: none; transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .trade-btn:hover { border-color: var(--mint); color: var(--mint); background: var(--mint-faint); }
+
+  /* TESTIMONIAL / CTA */
+  .cta-section {
+    padding: 160px 0; text-align: center;
+    background: radial-gradient(ellipse 80% 60% at 50% 50%, rgba(0,255,178,0.04) 0%, transparent 70%);
+    border-top: 1px solid var(--border);
+  }
+  .cta-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(56px, 9vw, 120px);
+    line-height: 0.95; letter-spacing: 3px; margin-bottom: 32px;
+  }
+  .cta-title .line2 { color: var(--mint); text-shadow: 0 0 60px rgba(0,255,178,0.4); }
+
+  /* FOOTER */
+  footer {
+    padding: 60px 48px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif; font-size: 22px;
+    color: var(--mint); letter-spacing: 3px;
+  }
+  .footer-copy { font-size: 11px; color: var(--text-dim); letter-spacing: 1px; }
+  .footer-links { display: flex; gap: 24px; }
+  .footer-links a { font-size: 11px; color: var(--text-dim); text-decoration: none; letter-spacing: 1px; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--mint); }
+
+  /* 3D FLOATING CARDS */
+  .float-scene {
+    position: absolute; right: -60px; top: 50%; transform: translateY(-50%);
+    perspective: 800px; pointer-events: none;
+  }
+  .float-card {
+    position: absolute; background: var(--card);
+    border: 1px solid var(--border); padding: 20px 24px;
+    min-width: 200px; backdrop-filter: blur(10px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .float-card-1 {
+    animation: float1 6s ease-in-out infinite;
+    transform: rotateY(-15deg) rotateX(5deg) translateZ(40px);
+  }
+  .float-card-2 {
+    top: 140px; left: -40px;
+    animation: float2 5s 1s ease-in-out infinite;
+    transform: rotateY(-10deg) rotateX(-3deg) translateZ(10px);
+  }
+  .float-card-3 {
+    top: -60px; left: 60px;
+    animation: float3 7s 0.5s ease-in-out infinite;
+    transform: rotateY(-20deg) rotateX(8deg) translateZ(20px);
+  }
+  @keyframes float1 { 0%,100%{transform: rotateY(-15deg) rotateX(5deg) translateZ(40px) translateY(0);} 50%{transform: rotateY(-15deg) rotateX(5deg) translateZ(40px) translateY(-12px);} }
+  @keyframes float2 { 0%,100%{transform: rotateY(-10deg) rotateX(-3deg) translateZ(10px) translateY(0);} 50%{transform: rotateY(-10deg) rotateX(-3deg) translateZ(10px) translateY(-8px);} }
+  @keyframes float3 { 0%,100%{transform: rotateY(-20deg) rotateX(8deg) translateZ(20px) translateY(0);} 50%{transform: rotateY(-20deg) rotateX(8deg) translateZ(20px) translateY(-15px);} }
+
+  .mini-label { font-size: 9px; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+  .mini-val { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--mint); }
+  .mini-change { font-size: 10px; color: var(--mint); margin-top: 2px; }
+  .mini-change.neg { color: var(--red); }
+
+  /* CANDLE MINI CHART */
+  .candle-row { display: flex; align-items: flex-end; gap: 3px; height: 40px; margin-top: 10px; }
+  .candle { width: 8px; background: var(--mint); border-radius: 1px; }
+  .candle.neg { background: var(--red); }
+
+  /* DEPTH METER */
+  .depth-section { padding: 80px 0; }
+  .depth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 48px; }
+  .depth-card {
+    background: var(--card); border: 1px solid var(--border); padding: 32px;
+    transition: transform 0.4s ease, box-shadow 0.4s ease;
+    transform-style: preserve-3d;
+  }
+  .depth-card:hover {
+    transform: perspective(600px) rotateX(3deg) translateY(-4px);
+    box-shadow: 0 30px 60px rgba(0,0,0,0.5), 0 0 20px rgba(0,255,178,0.06);
+  }
+  .depth-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 20px; display: flex; justify-content: space-between; }
+  .depth-title span { color: var(--text-dim); font-size: 11px; font-weight: 400; font-family: 'DM Mono', monospace; }
+  .order-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(0,255,178,0.05); font-size: 12px; position: relative; }
+  .order-row .bar-bg { position: absolute; right: 0; top: 0; bottom: 0; background: rgba(0,255,178,0.05); transition: width 1.5s ease; }
+  .order-row .bar-bg.ask { background: rgba(255,77,106,0.05); }
+  .order-price.bid { color: var(--mint); }
+  .order-price.ask { color: var(--red); }
+  .order-size { color: var(--text-dim); }
+
+  /* SCROLL PROGRESS */
+  .scroll-progress {
+    position: fixed; top: 0; left: 0; height: 2px;
+    background: var(--mint); z-index: 9997; transition: width 0.1s;
+    box-shadow: 0 0 10px rgba(0,255,178,0.5);
+  }
+
+  /* PARALLAX LAYERS */
+  .parallax-layer { will-change: transform; }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-trail" id="cursorTrail"></div>
+<div class="grid-bg"></div>
+<div class="noise"></div>
+<div class="scroll-progress" id="scrollProgress"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="logo">MASTER<span>FOREX</span></div>
+  <ul class="nav-links">
+    <li><a href="#markets">Markets</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#pairs">Pairs</a></li>
+    <li><a href="#analytics">Analytics</a></li>
+  </ul>
+  <button class="nav-cta">Start Trading</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero-orb parallax-layer" data-speed="0.3"></div>
+
+  <div class="hero-content">
+    <div class="hero-badge">Live Markets Active — 24/7 Trading</div>
+    <h1 class="hero-title">
+      MASTER<br><span class="accent">FOREX</span>
+    </h1>
+    <p class="hero-sub">Institutional-grade trading infrastructure. Real-time analytics. Zero-latency execution across 80+ currency pairs.</p>
+    <div class="hero-actions">
+      <button class="btn-primary">Open Account</button>
+      <button class="btn-ghost">View Markets</button>
+    </div>
+  </div>
+
+  <!-- Floating 3D cards -->
+  <div class="float-scene" style="right: 80px;">
+    <div class="float-card float-card-3">
+      <div class="mini-label">BTC/USD</div>
+      <div class="mini-val">67,420</div>
+      <div class="mini-change">▲ +2.14%</div>
+    </div>
+    <div class="float-card float-card-1">
+      <div class="mini-label">EUR/USD</div>
+      <div class="mini-val">1.0847</div>
+      <div class="mini-change">▲ +0.32%</div>
+      <div class="candle-row">
+        <div class="candle" style="height:60%"></div>
+        <div class="candle neg" style="height:40%"></div>
+        <div class="candle" style="height:75%"></div>
+        <div class="candle" style="height:55%"></div>
+        <div class="candle neg" style="height:35%"></div>
+        <div class="candle" style="height:85%"></div>
+        <div class="candle" style="height:70%"></div>
+      </div>
+    </div>
+    <div class="float-card float-card-2">
+      <div class="mini-label">GBP/JPY</div>
+      <div class="mini-val">193.45</div>
+      <div class="mini-change neg">▼ −0.18%</div>
+    </div>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-track" id="ticker">
+    <!-- duplicated for infinite loop -->
+  </div>
+</div>
+
+<!-- STATS -->
+<section class="stats-section" id="markets">
+  <div class="stats-grid reveal">
+    <div class="stat-card">
+      <div class="stat-num">$6.6T</div>
+      <div class="stat-label">Daily Volume</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">80+</div>
+      <div class="stat-label">Currency Pairs</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">0.1ms</div>
+      <div class="stat-label">Execution Speed</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">24/7</div>
+      <div class="stat-label">Market Access</div>
+    </div>
+  </div>
+</section>
+
+<!-- CHART -->
+<section class="chart-section" id="analytics">
+  <div class="container">
+    <div class="chart-layout">
+      <div class="reveal-left">
+        <div class="section-label">Live Analytics</div>
+        <h2 class="section-title">Trade with <span style="color:var(--mint)">precision</span> and speed</h2>
+        <p style="font-size:13px; color:var(--text-dim); margin-top:24px; line-height:1.9; max-width:420px;">
+          Our proprietary engine delivers microsecond-level market data with full depth-of-market transparency. Every pip counts.
+        </p>
+        <div style="display:flex; gap:32px; margin-top:48px;">
+          <div>
+            <div style="font-family:'Bebas Neue'; font-size:36px; color:var(--mint);">1.2M+</div>
+            <div style="font-size:10px; color:var(--text-dim); letter-spacing:2px;">ACTIVE TRADERS</div>
+          </div>
+          <div>
+            <div style="font-family:'Bebas Neue'; font-size:36px; color:var(--mint);">99.99%</div>
+            <div style="font-size:10px; color:var(--text-dim); letter-spacing:2px;">UPTIME SLA</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal-right">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-pair">EUR/USD</div>
+              <div style="font-size:10px; color:var(--text-dim); letter-spacing:1px; margin-top:4px;">EURUSD · 1H</div>
+            </div>
+            <div>
+              <div class="chart-price" id="livePrice">1.0847</div>
+              <div class="chart-change-badge" id="changeBadge">▲ +0.32%</div>
+            </div>
+          </div>
+          <svg class="live-chart" viewBox="0 0 400 150" id="liveChart"></svg>
+          <div style="display:flex; gap:24px; margin-top:16px; padding-top:16px; border-top:1px solid var(--border);">
+            <div><div style="font-size:9px; color:var(--text-dim); letter-spacing:2px;">BID</div><div style="font-size:14px; color:var(--mint); margin-top:4px;">1.0846</div></div>
+            <div><div style="font-size:9px; color:var(--text-dim); letter-spacing:2px;">ASK</div><div style="font-size:14px; color:var(--red); margin-top:4px;">1.0849</div></div>
+            <div><div style="font-size:9px; color:var(--text-dim); letter-spacing:2px;">SPREAD</div><div style="font-size:14px; margin-top:4px;">0.3 pips</div></div>
+            <div><div style="font-size:9px; color:var(--text-dim); letter-spacing:2px;">HIGH</div><div style="font-size:14px; color:var(--mint); margin-top:4px;">1.0891</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features-section" id="features">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Platform Features</div>
+      <h2 class="section-title">Built for serious traders</h2>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card reveal" style="transition-delay:0s">
+        <div class="feature-icon">⚡</div>
+        <div class="feature-title">Ultra-Low Latency</div>
+        <div class="feature-desc">Co-located servers across 12 global data centers ensure your orders hit the market in under 0.1ms with zero slippage.</div>
+      </div>
+      <div class="feature-card reveal" style="transition-delay:0.1s">
+        <div class="feature-icon">📊</div>
+        <div class="feature-title">Advanced Charting</div>
+        <div class="feature-desc">50+ technical indicators, custom drawing tools, multi-timeframe analysis, and professional-grade charting built in-platform.</div>
+      </div>
+      <div class="feature-card reveal" style="transition-delay:0.2s">
+        <div class="feature-icon">🛡</div>
+        <div class="feature-title">Risk Management</div>
+        <div class="feature-desc">Automated stop-loss, take-profit, and trailing stops with position sizing calculators and real-time margin monitoring.</div>
+      </div>
+      <div class="feature-card reveal" style="transition-delay:0.3s">
+        <div class="feature-icon">🤖</div>
+        <div class="feature-title">Algo Trading</div>
+        <div class="feature-desc">Deploy custom EAs and scripts via our FIX API. Full backtesting suite with 10 years of historical tick data.</div>
+      </div>
+      <div class="feature-card reveal" style="transition-delay:0.4s">
+        <div class="feature-icon">🔐</div>
+        <div class="feature-title">Regulated & Secure</div>
+        <div class="feature-desc">Tier-1 regulated broker with segregated client funds, 256-bit SSL encryption, and 2FA across all account actions.</div>
+      </div>
+      <div class="feature-card reveal" style="transition-delay:0.5s">
+        <div class="feature-icon">📱</div>
+        <div class="feature-title">Cross-Platform</div>
+        <div class="feature-desc">Trade seamlessly on web, iOS, Android, and desktop. Full feature parity across all devices with real-time sync.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PAIRS TABLE -->
+<section class="pairs-section" id="pairs">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Live Market Data</div>
+      <h2 class="section-title">Top traded pairs</h2>
+    </div>
+    <div class="pairs-table reveal" style="transition-delay:0.2s">
+      <div class="pairs-header">
+        <div>Instrument</div>
+        <div>Price</div>
+        <div>Change</div>
+        <div>High</div>
+        <div>Spread</div>
+        <div>Action</div>
+      </div>
+      <div id="pairsBody"></div>
+    </div>
+  </div>
+</section>
+
+<!-- DEPTH -->
+<section class="depth-section">
+  <div class="container">
+    <div class="depth-grid">
+      <div class="depth-card reveal-left">
+        <div class="depth-title">Order Book <span>EUR/USD</span></div>
+        <div id="bidOrders"></div>
+      </div>
+      <div class="depth-card reveal-right">
+        <div class="depth-title">Ask Orders <span>EUR/USD</span></div>
+        <div id="askOrders"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="container">
+    <div class="reveal">
+      <h2 class="cta-title">TRADE<br><span class="line2">SMARTER.</span></h2>
+      <p style="font-size:13px; color:var(--text-dim); max-width:400px; margin:0 auto 48px; line-height:1.8; letter-spacing:0.5px;">
+        Join over 1.2 million traders using MasterForex to access global currency markets with institutional-grade tools.
+      </p>
+      <button class="btn-primary" style="font-size:13px; padding:20px 60px;">Open Free Account</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">MASTERFOREX</div>
+  <div class="footer-copy">© 2025 MasterForex Ltd. Risk disclaimer: CFDs involve high risk.</div>
+  <div class="footer-links">
+    <a href="#">Legal</a>
+    <a href="#">Privacy</a>
+    <a href="#">Support</a>
+    <a href="#">API</a>
+  </div>
+</footer>
+
+<script>
+// --- CURSOR ---
+const cursor = document.getElementById('cursor');
+const trail = document.getElementById('cursorTrail');
+let mx = 0, my = 0, tx = 0, ty = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+(function animateCursor() {
+  tx += (mx - tx) * 0.18;
+  ty += (my - ty) * 0.18;
+  cursor.style.left = mx + 'px';
+  cursor.style.top = my + 'px';
+  trail.style.left = tx + 'px';
+  trail.style.top = ty + 'px';
+  requestAnimationFrame(animateCursor);
+})();
+
+// --- SCROLL PROGRESS ---
+window.addEventListener('scroll', () => {
+  const prog = document.getElementById('scrollProgress');
+  const nav = document.getElementById('nav');
+  const pct = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+  prog.style.width = pct + '%';
+  nav.classList.toggle('scrolled', window.scrollY > 60);
+});
+
+// --- REVEAL ON SCROLL ---
+const reveals = document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+reveals.forEach(r => observer.observe(r));
+
+// --- PARALLAX ---
+window.addEventListener('scroll', () => {
+  const y = window.scrollY;
+  document.querySelectorAll('.parallax-layer').forEach(el => {
+    const speed = parseFloat(el.dataset.speed || 0.2);
+    el.style.transform = `translateY(${y * speed}px)`;
+  });
+});
+
+// --- TICKER DATA ---
+const tickerData = [
+  {pair:'EUR/USD', price:'1.0847', change:'+0.32%', up:true},
+  {pair:'GBP/USD', price:'1.2634', change:'+0.18%', up:true},
+  {pair:'USD/JPY', price:'149.73', change:'-0.25%', up:false},
+  {pair:'USD/CHF', price:'0.8912', change:'-0.11%', up:false},
+  {pair:'AUD/USD', price:'0.6541', change:'+0.44%', up:true},
+  {pair:'USD/CAD', price:'1.3612', change:'-0.08%', up:false},
+  {pair:'NZD/USD', price:'0.6021', change:'+0.29%', up:true},
+  {pair:'EUR/GBP', price:'0.8586', change:'+0.14%', up:true},
+  {pair:'EUR/JPY', price:'162.41', change:'+0.07%', up:true},
+  {pair:'GBP/JPY', price:'193.45', change:'-0.18%', up:false},
+  {pair:'XAU/USD', price:'2341.80', change:'+0.52%', up:true},
+  {pair:'BTC/USD', price:'67,420', change:'+2.14%', up:true},
+];
+function buildTicker() {
+  const track = document.getElementById('ticker');
+  const doubled = [...tickerData, ...tickerData];
+  track.innerHTML = doubled.map(d => `
+    <div class="ticker-item">
+      <span class="ticker-pair">${d.pair}</span>
+      <span class="ticker-price">${d.price}</span>
+      <span class="ticker-change ${d.up?'up':'down'}">${d.change}</span>
+    </div>
+  `).join('');
+}
+buildTicker();
+
+// --- PAIRS TABLE ---
+const pairsData = [
+  {pair:'EUR/USD', sub:'Euro / US Dollar', price:1.0847, change:+0.32, high:1.0891, spread:0.3},
+  {pair:'GBP/USD', sub:'Pound / US Dollar', price:1.2634, change:+0.18, high:1.2680, spread:0.5},
+  {pair:'USD/JPY', sub:'Dollar / Japanese Yen', price:149.73, change:-0.25, high:150.12, spread:0.7},
+  {pair:'AUD/USD', sub:'Aussie / US Dollar', price:0.6541, change:+0.44, high:0.6570, spread:0.4},
+  {pair:'XAU/USD', sub:'Gold / US Dollar', price:2341.80, change:+0.52, high:2358.40, spread:2.1},
+  {pair:'BTC/USD', sub:'Bitcoin / US Dollar', price:67420, change:+2.14, high:68100, spread:15},
+];
+
+function buildPairs() {
+  const body = document.getElementById('pairsBody');
+  body.innerHTML = pairsData.map(d => `
+    <div class="pairs-row">
+      <div><div class="pair-name">${d.pair}</div><div class="pair-sub">${d.sub}</div></div>
+      <div class="pair-price">${d.price.toLocaleString()}</div>
+      <div class="pair-price ${d.change>0?'pair-up':'pair-down'}">${d.change>0?'▲':'▼'} ${Math.abs(d.change).toFixed(2)}%</div>
+      <div class="pair-price pair-up">${d.high.toLocaleString()}</div>
+      <div>
+        <div style="font-size:11px; margin-bottom:4px;">${d.spread} pips</div>
+        <div class="spread-bar"><div class="spread-fill" style="width:${Math.min(d.spread/20*100,100)}%"></div></div>
+      </div>
+      <div><button class="trade-btn">Trade →</button></div>
+    </div>
+  `).join('');
+}
+buildPairs();
+
+// --- ORDER BOOK ---
+const bids = [
+  {price:'1.0844', size:'2,841,000', pct:85},
+  {price:'1.0842', size:'1,920,000', pct:60},
+  {price:'1.0840', size:'3,150,000', pct:95},
+  {price:'1.0838', size:'1,240,000', pct:38},
+  {price:'1.0836', size:'890,000', pct:27},
+];
+const asks = [
+  {price:'1.0849', size:'1,430,000', pct:45},
+  {price:'1.0851', size:'2,200,000', pct:68},
+  {price:'1.0853', size:'3,420,000', pct:100},
+  {price:'1.0855', size:'1,100,000', pct:33},
+  {price:'1.0857', size:'760,000', pct:23},
+];
+document.getElementById('bidOrders').innerHTML = bids.map(b => `
+  <div class="order-row">
+    <div class="bar-bg" style="width:${b.pct}%"></div>
+    <span class="order-price bid">${b.price}</span>
+    <span class="order-size">${b.size}</span>
+  </div>`).join('');
+document.getElementById('askOrders').innerHTML = asks.map(a => `
+  <div class="order-row">
+    <div class="bar-bg ask" style="width:${a.pct}%"></div>
+    <span class="order-price ask">${a.price}</span>
+    <span class="order-size">${a.size}</span>
+  </div>`).join('');
+
+// --- LIVE CHART ---
+function genChartPath() {
+  const pts = [];
+  let v = 70;
+  for (let i = 0; i <= 40; i++) {
+    v = Math.max(10, Math.min(140, v + (Math.random() - 0.48) * 12));
+    pts.push([i * 10, v]);
+  }
+  return pts;
+}
+
+function drawChart() {
+  const svg = document.getElementById('liveChart');
+  const pts = genChartPath();
+  const minY = Math.min(...pts.map(p=>p[1]));
+  const maxY = Math.max(...pts.map(p=>p[1]));
+  const scaleY = v => 140 - ((v - minY) / (maxY - minY)) * 130;
+
+  const pathD = pts.map((p,i) => `${i===0?'M':'L'}${p[0]},${scaleY(p[1])}`).join(' ');
+  const areaD = pathD + ` L${pts[pts.length-1][0]},150 L0,150 Z`;
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#00FFB2" stop-opacity="0.18"/>
+        <stop offset="100%" stop-color="#00FFB2" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path d="${areaD}" fill="url(#chartGrad)"/>
+    <path d="${pathD}" fill="none" stroke="#00FFB2" stroke-width="1.5" stroke-linejoin="round"/>
+    ${pts.filter((_,i)=>i%5===0).map(p => `
+      <line x1="${p[0]}" y1="${scaleY(p[1])}" x2="${p[0]}" y2="150" stroke="rgba(0,255,178,0.06)" stroke-width="1"/>
+    `).join('')}
+    <circle cx="${pts[pts.length-1][0]}" cy="${scaleY(pts[pts.length-1][1])}" r="4" fill="#00FFB2" opacity="0.8">
+      <animate attributeName="r" values="3;6;3" dur="2s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.8;0.4;0.8" dur="2s" repeatCount="indefinite"/>
+    </circle>
+  `;
+}
+drawChart();
+setInterval(drawChart, 3000);
+
+// --- LIVE PRICE TICK ---
+let basePrice = 1.0847;
+setInterval(() => {
+  basePrice += (Math.random() - 0.499) * 0.0003;
+  basePrice = Math.round(basePrice * 10000) / 10000;
+  document.getElementById('livePrice').textContent = basePrice.toFixed(4);
+}, 1200);
+
+// --- 3D TILT ON HOVER ---
+document.querySelectorAll('.chart-card, .feature-card, .depth-card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const r = card.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width - 0.5) * 12;
+    const y = ((e.clientY - r.top) / r.height - 0.5) * -12;
+    card.style.transform = `perspective(600px) rotateY(${x}deg) rotateX(${y}deg) translateZ(16px)`;
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
+  });
+});
+</script>
+</body>
+</html>
